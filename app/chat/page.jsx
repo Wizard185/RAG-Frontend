@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
-import { getChats, getChat, askQuestion, createChat } from "@/lib/api"; // Standard API
+import { getChats, getChat, askQuestion, createChat } from "@/lib/api"; 
 import ChatSidebar from "@/components/chat-sidebar";
 import MessageList from "@/components/message-list";
 import ChatInput from "@/components/chat-input";
@@ -21,6 +21,13 @@ export default function ChatPage() {
   const [loadingChat, setLoadingChat] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
+
+  // ✅ New: Handle Chat Rename updates from Sidebar
+  function handleUpdateChat(updatedChat) {
+    setChats((prev) => 
+      prev.map((c) => (c._id === updatedChat._id ? updatedChat : c))
+    );
+  }
 
   // Auth Guard
   useEffect(() => {
@@ -84,17 +91,15 @@ export default function ChatPage() {
     }
   }
 
-  // --- SEND MESSAGE LOGIC (Standard, No Stream) ---
+  // --- SEND MESSAGE LOGIC ---
   async function handleSendMessage(question) {
     if (!activeChatId || isAsking) return;
 
-    // 1. Optimistic UI: Add user question immediately
+    // 1. Optimistic UI
     const tempId = Date.now().toString();
     const tempMessage = { tempId, question, answer: "" }; 
-    // We don't add the temp message to 'messages' yet to avoid showing an empty bubble
-    // Instead, we let the 'isAsking' state show the loading bubble in MessageList
     
-    setMessages(prev => [...prev, { ...tempMessage, answer: "" }]); // Add empty answer just to scroll
+    setMessages(prev => [...prev, { ...tempMessage, answer: "" }]); 
     setIsAsking(true);
 
     try {
@@ -106,7 +111,6 @@ export default function ChatPage() {
         prev.map(m => m.tempId === tempId ? res.data : m)
       );
     } catch (err) {
-      // Handle Error
       setMessages((prev) => 
         prev.map(m => m.tempId === tempId ? { ...m, answer: "Error: Failed to get response." } : m)
       );
@@ -127,6 +131,7 @@ export default function ChatPage() {
         onSelectChat={handleSelectChat}
         onNewChat={handleNewChat}
         onDeleteChat={handleDeleteChat}
+        onUpdateChat={handleUpdateChat} // 👈 ✅ FIXED: Passed this prop
         isMobileOpen={sidebarOpen}
         onCloseMobile={() => setSidebarOpen(false)}
       />
@@ -140,7 +145,9 @@ export default function ChatPage() {
             </button>
             <h2 className="text-sm font-semibold">{activeChat ? activeChat.title : "RAG Platform"}</h2>
           </div>
-          {activeChatId && (
+          
+          {/* ✅ FIXED: Upload button ONLY shows for 'resume' mode */}
+          {activeChatId && activeChat?.mode === "resume" && (
             <button onClick={() => setUploadOpen(true)} className="text-xs border rounded px-3 py-1 hover:bg-muted transition">
               + Upload Doc
             </button>
@@ -156,12 +163,10 @@ export default function ChatPage() {
               <div className="flex-1 flex items-center justify-center p-4">
                 <div className="text-center space-y-2">
                   <h3 className="text-lg font-medium">No messages yet</h3>
-                  <p className="text-sm text-muted-foreground">Start chatting or upload a document.</p>
+                  <p className="text-sm text-muted-foreground">Start chatting...</p>
                 </div>
               </div>
             ) : (
-              // Note: We filter out the temp message if it has no answer yet, 
-              // because the 'LoadingBubble' inside MessageList handles the visual
               <MessageList 
                 messages={messages.filter(m => m.answer !== "")} 
                 isLoading={isAsking} 
