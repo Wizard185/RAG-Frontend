@@ -22,7 +22,7 @@ export default function ChatPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
 
-  // ✅ New: Handle Chat Rename updates from Sidebar
+  // Handle Chat Rename updates from Sidebar
   function handleUpdateChat(updatedChat) {
     setChats((prev) => 
       prev.map((c) => (c._id === updatedChat._id ? updatedChat : c))
@@ -120,6 +120,11 @@ export default function ChatPage() {
   }
 
   const activeChat = chats.find((c) => c._id === activeChatId);
+  
+  // ✅ LOGIC: Show Header ONLY if it's Resume Mode (or Welcome Screen)
+  // For QA and Study (Textbooks), the header is hidden.
+  const isResumeMode = activeChat?.mode === "resume";
+  const shouldShowHeader = !activeChat || isResumeMode;
 
   if (loading || !user) return null;
 
@@ -131,28 +136,43 @@ export default function ChatPage() {
         onSelectChat={handleSelectChat}
         onNewChat={handleNewChat}
         onDeleteChat={handleDeleteChat}
-        onUpdateChat={handleUpdateChat} // 👈 ✅ FIXED: Passed this prop
+        onUpdateChat={handleUpdateChat}
         isMobileOpen={sidebarOpen}
         onCloseMobile={() => setSidebarOpen(false)}
       />
 
-      <main className="flex flex-1 flex-col min-w-0 bg-background/50">
-        {/* Header */}
-        <header className="flex h-14 items-center justify-between border-b px-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-          <div className="flex items-center gap-3">
-            <button onClick={() => setSidebarOpen(true)} className="md:hidden">
+      <main className="flex flex-1 flex-col min-w-0 bg-background/50 relative">
+        {/* HEADER SECTION 
+            - Visible: Resume Mode & Welcome Screen
+            - Hidden: QA & Study Mode (Textbooks)
+        */}
+        {shouldShowHeader ? (
+          <header className="flex h-14 items-center justify-between border-b px-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+            <div className="flex items-center gap-3">
+              <button onClick={() => setSidebarOpen(true)} className="md:hidden">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+              </button>
+              <h2 className="text-sm font-semibold">{activeChat ? activeChat.title : "RAG Platform"}</h2>
+            </div>
+            
+            {/* Upload Button (Only exists in Resume Mode header) */}
+            {isResumeMode && (
+              <button onClick={() => setUploadOpen(true)} className="text-xs border rounded px-3 py-1 hover:bg-muted transition">
+                + Upload Doc
+              </button>
+            )}
+          </header>
+        ) : (
+          /* Mobile Toggle for No-Header Modes (Floating) */
+          <div className="absolute top-3 left-3 z-10 md:hidden">
+            <button 
+              onClick={() => setSidebarOpen(true)} 
+              className="p-2 bg-background/80 backdrop-blur rounded-md border shadow-sm text-muted-foreground hover:text-foreground"
+            >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
             </button>
-            <h2 className="text-sm font-semibold">{activeChat ? activeChat.title : "RAG Platform"}</h2>
           </div>
-          
-          {/* ✅ FIXED: Upload button ONLY shows for 'resume' mode */}
-          {activeChatId && activeChat?.mode === "resume" && (
-            <button onClick={() => setUploadOpen(true)} className="text-xs border rounded px-3 py-1 hover:bg-muted transition">
-              + Upload Doc
-            </button>
-          )}
-        </header>
+        )}
 
         {/* Content */}
         {activeChatId ? (

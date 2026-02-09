@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
-import { createChat, deleteChat, updateChatTitle } from "@/lib/api";
+import { createChat, deleteChat, updateChatTitle } from "@/lib/api"; 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -16,7 +16,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"; // ✅ Import Alert Dialog
+} from "@/components/ui/alert-dialog";
 
 const MODE_LABELS = {
   resume: "Resume",
@@ -63,7 +63,7 @@ export default function ChatSidebar({
   onSelectChat,
   onNewChat,
   onDeleteChat,
-  onUpdateChat,
+  onUpdateChat, // ✅ Used to update the UI after rename
   isMobileOpen,
   onCloseMobile,
 }) {
@@ -78,15 +78,33 @@ export default function ChatSidebar({
   const [newChatMode, setNewChatMode] = useState(null);
   const [subjectId, setSubjectId] = useState("");
   const [creatingChat, setCreatingChat] = useState(false);
-
-  // ✅ NEW: Track which chat is pending deletion
   const [chatToDelete, setChatToDelete] = useState(null);
 
-  // --- EDIT FUNCTIONS ---
+  // -------------------------------------------
+  // 🏷️ HELPER: Smart Title Display
+  // -------------------------------------------
+  const getDisplayTitle = (chat) => {
+    // 1. If user has manually renamed it, show that title
+    // 2. If it's the default ID (e.g. "operating_systems_1"), show the nice label ("Operating Systems")
+    if (chat.mode === 'custom') {
+        const subject = AVAILABLE_SUBJECTS.find(s => s.id === chat.subjectId);
+        
+        // If the current title matches the raw ID (default) OR is missing, use the Label
+        if (!chat.title || chat.title === chat.subjectId) {
+             return subject ? subject.label : chat.subjectId;
+        }
+    }
+    return chat.title || "New Chat";
+  };
+
+  // -------------------------------------------
+  // ✏️ EDITING LOGIC
+  // -------------------------------------------
   function startEditing(e, chat) {
     e.stopPropagation();
     setEditingChatId(chat._id);
-    setEditTitle(chat.title);
+    // Pre-fill input with the current readable name
+    setEditTitle(getDisplayTitle(chat));
   }
 
   async function saveTitle(chatId) {
@@ -94,11 +112,14 @@ export default function ChatSidebar({
       cancelEditing();
       return;
     }
-    const oldChat = chats.find(c => c._id === chatId);
-    if (oldChat && oldChat.title === editTitle.trim()) {
+    
+    // Check if changed
+    const currentDisplay = getDisplayTitle(chats.find(c => c._id === chatId));
+    if (currentDisplay === editTitle.trim()) {
       cancelEditing();
       return;
     }
+
     try {
       const res = await updateChatTitle(chatId, editTitle.trim());
       if (onUpdateChat) onUpdateChat(res.data);
@@ -120,7 +141,9 @@ export default function ChatSidebar({
     }
   }, [editingChatId]);
 
-  // --- CREATION FUNCTIONS ---
+  // -------------------------------------------
+  // ✨ CREATE / DELETE LOGIC
+  // -------------------------------------------
   async function handleCreateChat(mode) {
     if (mode === "custom") {
       setNewChatMode("custom");
@@ -142,6 +165,8 @@ export default function ChatSidebar({
     if (!subjectId.trim()) return;
     setCreatingChat(true);
     try {
+      // Create chat with raw subjectId. 
+      // The Helper function above will handle displaying it nicely.
       const res = await createChat("custom", subjectId.trim());
       onNewChat(res.data);
       setNewChatMode(null);
@@ -153,15 +178,11 @@ export default function ChatSidebar({
     }
   }
 
-  // --- DELETE FUNCTIONS (UPDATED) ---
-  
-  // 1. User clicks the trash icon -> Open Dialog
   function requestDelete(e, chatId) {
-    e.stopPropagation(); // Stop click from selecting the chat
+    e.stopPropagation();
     setChatToDelete(chatId);
   }
 
-  // 2. User confirms in Dialog -> Perform API call
   async function confirmDelete() {
     if (!chatToDelete) return;
     try {
@@ -170,7 +191,7 @@ export default function ChatSidebar({
     } catch (err) {
       console.error("Failed to delete chat:", err);
     } finally {
-      setChatToDelete(null); // Close dialog
+      setChatToDelete(null);
     }
   }
 
@@ -188,29 +209,16 @@ export default function ChatSidebar({
 
   return (
     <>
-      {/* Mobile overlay */}
       {isMobileOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-background/80 backdrop-blur-sm md:hidden"
-          onClick={onCloseMobile}
-        />
+        <div className="fixed inset-0 z-40 bg-background/80 backdrop-blur-sm md:hidden" onClick={onCloseMobile} />
       )}
 
-      <aside
-        className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-border bg-sidebar transition-transform duration-300 md:relative md:translate-x-0",
-          isMobileOpen ? "translate-x-0" : "-translate-x-full"
-        )}
-      >
+      <aside className={cn("fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-border bg-sidebar transition-transform duration-300 md:relative md:translate-x-0", isMobileOpen ? "translate-x-0" : "-translate-x-full")}>
         {/* Header */}
         <div className="flex h-14 items-center justify-between border-b border-border px-4">
           <div className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-primary-foreground">
-                <path d="M12 2L2 7l10 5 10-5-10-5z" />
-                <path d="M2 17l10 5 10-5" />
-                <path d="M2 12l10 5 10-5" />
-              </svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-primary-foreground"><path d="M12 2L2 7l10 5 10-5-10-5z" /><path d="M2 17l10 5 10-5" /><path d="M2 12l10 5 10-5" /></svg>
             </div>
             <span className="font-semibold text-sidebar-foreground">RAG Platform</span>
           </div>
@@ -219,7 +227,7 @@ export default function ChatSidebar({
           </button>
         </div>
 
-        {/* New Chat Buttons */}
+        {/* New Chat Section */}
         <div className="p-3 space-y-2">
           <div className="flex gap-1.5">
             {["resume", "custom", "qa"].map((mode) => (
@@ -248,9 +256,7 @@ export default function ChatSidebar({
                 >
                   <option value="" disabled>Select Subject...</option>
                   {AVAILABLE_SUBJECTS.map((sub) => (
-                    <option key={sub.id} value={sub.id}>
-                      {sub.label}
-                    </option>
+                    <option key={sub.id} value={sub.id}>{sub.label}</option>
                   ))}
                 </select>
                 <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center">
@@ -288,6 +294,7 @@ export default function ChatSidebar({
                   >
                     <span className="flex-shrink-0 text-muted-foreground">{MODE_ICONS[chat.mode]}</span>
 
+                    {/* EDIT MODE: Input Field */}
                     {editingChatId === chat._id ? (
                       <input
                         ref={editInputRef}
@@ -303,25 +310,23 @@ export default function ChatSidebar({
                         className="flex-1 bg-background text-foreground px-1 py-0.5 rounded border border-primary/50 text-sm focus:outline-none min-w-0"
                       />
                     ) : (
+                      // NORMAL MODE: Display Title
                       <span className="flex-1 truncate">
-                        {chat.mode === 'custom' 
-                            ? AVAILABLE_SUBJECTS.find(s => s.id === chat.subjectId)?.label || chat.title 
-                            : chat.title || "New Chat"}
+                        {getDisplayTitle(chat)}
                       </span>
                     )}
                     
+                    {/* Hover Actions */}
                     <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      {chat.mode !== 'custom' && !editingChatId && (
-                        <button onClick={(e) => startEditing(e, chat)} className="p-1 text-muted-foreground hover:text-primary rounded-md hover:bg-muted" title="Rename">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" /></svg>
-                        </button>
-                      )}
-                      
-                      {/* ✅ UPDATED: Trigger Delete Confirmation */}
                       {!editingChatId && (
-                        <button onClick={(e) => requestDelete(e, chat._id)} className="p-1 text-muted-foreground hover:text-destructive rounded-md hover:bg-muted" title="Delete">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
-                        </button>
+                        <>
+                          <button onClick={(e) => startEditing(e, chat)} className="p-1 text-muted-foreground hover:text-primary rounded-md hover:bg-muted" title="Rename">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" /></svg>
+                          </button>
+                          <button onClick={(e) => requestDelete(e, chat._id)} className="p-1 text-muted-foreground hover:text-destructive rounded-md hover:bg-muted" title="Delete">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
@@ -329,49 +334,35 @@ export default function ChatSidebar({
               </div>
             </div>
           ))}
+          
           {chats.length === 0 && (
             <div className="flex flex-col items-center justify-center py-12 text-center">
-              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/40 mb-3"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
               <p className="text-sm text-muted-foreground">No chats yet</p>
-              <p className="text-xs text-muted-foreground/60 mt-1">Create a new chat to get started</p>
             </div>
           )}
         </div>
 
-        {/* User Section */}
         <div className="border-t border-border p-3">
           <div className="flex items-center gap-3">
             <Link href="/profile" className="flex flex-1 items-center gap-3 hover:bg-sidebar-accent rounded-lg p-1.5 transition-colors -ml-1.5">
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/20 text-sm font-medium text-primary">{user?.name?.[0]?.toUpperCase() || "U"}</div>
-              <div className="flex-1 min-w-0 text-left">
-                <p className="truncate text-sm font-medium text-sidebar-foreground">{user?.name || "User"}</p>
-                <p className="truncate text-xs text-muted-foreground">{user?.email || ""}</p>
-              </div>
+              <p className="truncate text-sm font-medium text-sidebar-foreground">{user?.name || "User"}</p>
             </Link>
-            <button onClick={handleLogout} className="text-muted-foreground hover:text-foreground transition-colors p-1.5" aria-label="Log out" title="Log out">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
-            </button>
+            <button onClick={handleLogout} className="text-muted-foreground hover:text-foreground transition-colors p-1.5"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg></button>
           </div>
         </div>
       </aside>
 
-      {/* ✅ CONFIRMATION DIALOG (Placed outside the loop) */}
+      {/* Delete Confirmation Dialog */}
       <AlertDialog open={!!chatToDelete} onOpenChange={(open) => !open && setChatToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete your chat history for this session.
-            </AlertDialogDescription>
+            <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction 
-              onClick={confirmDelete} 
-              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
-            >
-              Delete
-            </AlertDialogAction>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
