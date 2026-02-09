@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link"; // <--- Import Link
 import { useAuth } from "@/lib/auth-context";
 import { createChat, deleteChat } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -86,7 +87,7 @@ export default function ChatSidebar({
   }
 
   async function handleDeleteChat(e, chatId) {
-    e.stopPropagation();
+    e.stopPropagation(); // Prevent clicking the chat itself
     try {
       await deleteChat(chatId);
       onDeleteChat(chatId);
@@ -203,14 +204,17 @@ export default function ChatSidebar({
               </p>
               <div className="space-y-0.5">
                 {modeChats.map((chat) => (
-                  <button
+                  // FIXED: Changed from <button> to <div> to avoid nesting error
+                  <div
                     key={chat._id}
                     onClick={() => {
                       onSelectChat(chat._id);
                       onCloseMobile();
                     }}
+                    role="button"
+                    tabIndex={0}
                     className={cn(
-                      "group flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors",
+                      "group flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors cursor-pointer",
                       activeChatId === chat._id
                         ? "bg-sidebar-accent text-sidebar-accent-foreground"
                         : "text-sidebar-foreground hover:bg-sidebar-accent/50"
@@ -220,9 +224,11 @@ export default function ChatSidebar({
                       {MODE_ICONS[chat.mode]}
                     </span>
                     <span className="flex-1 truncate">{chat.title || "New Chat"}</span>
+                    
+                    {/* Delete Button (Safe to place inside a div) */}
                     <button
                       onClick={(e) => handleDeleteChat(e, chat._id)}
-                      className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
+                      className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive p-1 rounded-md hover:bg-muted"
                       aria-label="Delete chat"
                     >
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -230,7 +236,7 @@ export default function ChatSidebar({
                         <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                       </svg>
                     </button>
-                  </button>
+                  </div>
                 ))}
               </div>
             </div>
@@ -247,19 +253,26 @@ export default function ChatSidebar({
           )}
         </div>
 
-        {/* User Section */}
+        {/* User Section (Now with Profile Link) */}
         <div className="border-t border-border p-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/20 text-sm font-medium text-primary">
-              {user?.name?.[0]?.toUpperCase() || "U"}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="truncate text-sm font-medium text-sidebar-foreground">{user?.name || "User"}</p>
-              <p className="truncate text-xs text-muted-foreground">{user?.email || ""}</p>
-            </div>
+            {/* WRAPPED IN LINK TO PROFILE PAGE */}
+            <Link 
+              href="/profile" 
+              className="flex flex-1 items-center gap-3 hover:bg-sidebar-accent rounded-lg p-1.5 transition-colors -ml-1.5"
+            >
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/20 text-sm font-medium text-primary">
+                {user?.name?.[0]?.toUpperCase() || "U"}
+              </div>
+              <div className="flex-1 min-w-0 text-left">
+                <p className="truncate text-sm font-medium text-sidebar-foreground">{user?.name || "User"}</p>
+                <p className="truncate text-xs text-muted-foreground">{user?.email || ""}</p>
+              </div>
+            </Link>
+
             <button
               onClick={handleLogout}
-              className="text-muted-foreground hover:text-foreground transition-colors"
+              className="text-muted-foreground hover:text-foreground transition-colors p-1.5"
               aria-label="Log out"
               title="Log out"
             >

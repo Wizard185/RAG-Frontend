@@ -1,7 +1,7 @@
-import React from "react"
+import React, { ReactNode } from "react"
 import type { Metadata, Viewport } from 'next'
 import { Inter, JetBrains_Mono } from 'next/font/google'
-
+import { Toaster } from "@/components/ui/toaster";
 import './globals.css'
 import { AuthProvider } from '@/lib/auth-context'
 
@@ -19,15 +19,13 @@ export const viewport: Viewport = {
   initialScale: 1,
 }
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode
-}>) {
+
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body className="font-sans antialiased">
         <AuthProvider>{children}</AuthProvider>
+        <Toaster /> {/* <--- Add this line before closing body */}
       </body>
     </html>
   )
