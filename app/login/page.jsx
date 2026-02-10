@@ -25,7 +25,8 @@ export default function LoginPage() {
     setError("");
 
     try {
-      const res = await login(formData);
+      // Pass email and password as two separate strings
+const res = await login(formData.email, formData.password);
       loginUser(res.data.user, res.data.token);
       router.push("/chat");
     } catch (err) {
