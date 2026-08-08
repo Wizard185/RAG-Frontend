@@ -4,7 +4,10 @@ import { useState, useRef } from "react";
 import { uploadDocument } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
-export default function UploadModal({ isOpen, onClose, chatMode, chatSubjectId }) {
+// Inside components/upload-modal.jsx
+
+// 1. Add chatId to the props 👇
+export default function UploadModal({ isOpen, onClose, chatMode, chatSubjectId, chatId }) {
   const [file, setFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState(null);
@@ -19,7 +22,8 @@ export default function UploadModal({ isOpen, onClose, chatMode, chatSubjectId }
     setError("");
     setResult(null);
     try {
-      const res = await uploadDocument(file, chatMode || "resume", chatSubjectId);
+      // 2. Pass chatId to the API function 👇
+      const res = await uploadDocument(file, chatMode || "resume", chatSubjectId, chatId);
       setResult(res);
       setFile(null);
     } catch (err) {
@@ -28,6 +32,8 @@ export default function UploadModal({ isOpen, onClose, chatMode, chatSubjectId }
       setUploading(false);
     }
   }
+
+  // ... rest of the file stays exactly the same
 
   function handleDrop(e) {
     e.preventDefault();

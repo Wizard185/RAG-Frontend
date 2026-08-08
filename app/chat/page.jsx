@@ -204,6 +204,7 @@ export default function ChatPage() {
         onClose={() => setUploadOpen(false)}
         chatMode={activeChat?.mode}
         chatSubjectId={activeChat?.subjectId}
+        chatId={activeChatId}
       />
     </div>
   );
